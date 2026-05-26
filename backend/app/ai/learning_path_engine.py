@@ -7,6 +7,35 @@ import networkx as nx
 from typing import List, Dict
 from datetime import datetime, timedelta
 
+from app.ai.video_recommender import (
+    is_youtube_enabled,
+    search_videos_for_skill,
+)
+
+
+def _resources_for(skill_name: str) -> List[Dict]:
+    """
+    Resources for a single skill = curated static list + (optional) live
+    YouTube tutorials. If YOUTUBE_API_KEY is unset, only the static list
+    is returned, so the pipeline keeps working out of the box.
+    """
+    base = list(LEARNING_RESOURCES.get(skill_name, [
+        {
+            "title": f"{skill_name} Learning Resources",
+            "type": "course",
+            "url": f"https://example.com/{skill_name.lower()}",
+            "estimated_hours": 10,
+        }
+    ]))
+
+    if is_youtube_enabled():
+        try:
+            base.extend(search_videos_for_skill(skill_name, max_results=3))
+        except Exception as exc:  # pragma: no cover - defensive
+            print(f"[learning_path_engine] video lookup failed for '{skill_name}': {exc}")
+
+    return base
+
 # Skill dependency graph (prerequisites)
 SKILL_DEPENDENCIES = {
     "React": ["JavaScript", "HTML", "CSS"],
@@ -259,10 +288,8 @@ def generate_learning_path(skill_gaps: List[Dict], hours_per_week: int) -> List[
         if not skill_gap:
             continue
         
-        # Get resources for this skill
-        resources = LEARNING_RESOURCES.get(skill_name, [
-            {"title": f"{skill_name} Learning Resources", "type": "course", "url": f"https://example.com/{skill_name.lower()}", "estimated_hours": 10}
-        ])
+        # Get resources for this skill (static curated list + live YouTube videos)
+        resources = _resources_for(skill_name)
         
         # Calculate total hours needed (based on gap and difficulty)
         difficulty = calculate_skill_difficulty(skill_name, skill_gap["gap"])
@@ -293,7 +320,7 @@ def generate_learning_path(skill_gaps: List[Dict], hours_per_week: int) -> List[
                 "week_number": current_week,
                 "skill_name": current_week_skills[0] if len(current_week_skills) == 1 else "Multiple Skills",
                 "skills": current_week_skills.copy(),
-                "resources": sum([LEARNING_RESOURCES.get(s, []) for s in current_week_skills], []),
+                "resources": sum([_resources_for(s) for s in current_week_skills], []),
                 "estimated_hours": current_week_hours,
                 "explanation": unique_explanations if unique_explanations else []
             })
@@ -325,7 +352,7 @@ def generate_learning_path(skill_gaps: List[Dict], hours_per_week: int) -> List[
         all_resources = []
         week_explanations = []
         for skill in current_week_skills:
-            all_resources.extend(LEARNING_RESOURCES.get(skill, []))
+            all_resources.extend(_resources_for(skill))
             skill_gap_obj = next((g for g in skills_to_learn if g["skill_name"] == skill), None)
             if skill_gap_obj:
                 skill_explanations = generate_learning_path_explanation(skill, skill_gap_obj, skill_gaps)

@@ -1,9 +1,14 @@
+from dotenv import load_dotenv
+
+# Load .env before anything else reads env vars (e.g. question_generator).
+load_dotenv()
+
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from app.database import engine, Base
-from app.routers import auth, assessment, dashboard, learning_path, profile
+from app.routers import auth, assessment, dashboard, learning_path, profile, videos
 import traceback
 
 # Create database tables
@@ -43,6 +48,7 @@ app.include_router(assessment.router)
 app.include_router(dashboard.router)
 app.include_router(learning_path.router)
 app.include_router(profile.router)
+app.include_router(videos.router)
 
 @app.get("/")
 def root():

@@ -54,3 +54,6 @@ coverage/
 dist/
 build/
 *.egg-info/
+
+# Editor local history
+.history/

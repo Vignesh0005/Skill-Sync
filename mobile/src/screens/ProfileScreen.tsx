@@ -6,6 +6,7 @@ import { Card } from '../components/Card';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { theme } from '../theme';
+import { useThemeMode } from '../context/ThemeContext';
 
 const CAREER_GOALS = [
   'Software Engineer',
@@ -25,6 +26,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
   const [careerGoal, setCareerGoal] = useState(user?.career_goal || '');
   const [hoursPerWeek, setHoursPerWeek] = useState(String(user?.hours_per_week || 10));
   const [loading, setLoading] = useState(false);
+  const { mode, toggleTheme } = useThemeMode();
 
   const handleUpdate = async () => {
     setLoading(true);
@@ -52,7 +54,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
         style: 'destructive',
         onPress: async () => {
           await logout();
-          navigation.replace('Login');
+          navigation.replace('Auth');
         },
       },
     ]);
@@ -109,6 +111,19 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
           />
         </Card>
 
+        <Card>
+          <Text style={styles.cardTitle}>Appearance</Text>
+          <Text style={styles.appearanceText}>
+            Current mode: {mode === 'dark' ? 'Dark' : 'Light'}
+          </Text>
+          <Button
+            title={mode === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            onPress={toggleTheme}
+            variant="secondary"
+            style={styles.updateButton}
+          />
+        </Card>
+
         <Button
           title="Update Profile"
           onPress={handleUpdate}
@@ -153,13 +168,10 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   optionsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'column',
     gap: theme.spacing.sm,
   },
   optionButton: {
-    flex: 1,
-    minWidth: '45%',
   },
   updateButton: {
     marginTop: theme.spacing.md,
@@ -167,6 +179,11 @@ const styles = StyleSheet.create({
   },
   logoutButton: {
     marginTop: theme.spacing.sm,
+  },
+  appearanceText: {
+    ...theme.typography.body,
+    color: theme.colors.text.secondary,
+    marginBottom: theme.spacing.md,
   },
 });
 

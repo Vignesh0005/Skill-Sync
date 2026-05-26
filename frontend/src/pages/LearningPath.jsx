@@ -4,17 +4,98 @@ import api from '../services/api';
 import { CardSkeleton } from '../components/LoadingSkeleton';
 import ExplainabilityPanel from '../components/ExplainabilityPanel';
 
+const COMPLETION_STORAGE_KEY = 'skillsync.learningPath.completions';
+
+const normalizeSkillName = (name = '') => name.split(' (')[0].trim();
+const resourceKey = (r) => (r?.url || r?.title || '').toString();
+
+const loadStoredCompletions = () => {
+  try {
+    const raw = localStorage.getItem(COMPLETION_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+};
+
 const LearningPath = () => {
   const [learningPath, setLearningPath] = useState(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [adapting, setAdapting] = useState(false);
   const [toast, setToast] = useState(null);
+  // completions shape: { [skillName]: { [resourceKey]: true } }
+  const [completions, setCompletions] = useState(loadStoredCompletions);
   const navigate = useNavigate();
 
   useEffect(() => {
     loadLearningPath();
   }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(COMPLETION_STORAGE_KEY, JSON.stringify(completions));
+    } catch {
+      // Ignore quota / private-mode errors.
+    }
+  }, [completions]);
+
+  const isResourceDone = (skillName, resource) => {
+    const sk = normalizeSkillName(skillName);
+    const rk = resourceKey(resource);
+    return Boolean(completions[sk]?.[rk]);
+  };
+
+  const toggleResourceDone = (skillName, resource) => {
+    const sk = normalizeSkillName(skillName);
+    const rk = resourceKey(resource);
+    if (!rk) return;
+    setCompletions((prev) => {
+      const skillMap = { ...(prev[sk] || {}) };
+      if (skillMap[rk]) {
+        delete skillMap[rk];
+      } else {
+        skillMap[rk] = true;
+      }
+      const next = { ...prev, [sk]: skillMap };
+      if (Object.keys(skillMap).length === 0) delete next[sk];
+      return next;
+    });
+  };
+
+  const computeWeekProgress = (week) => {
+    const resources = week?.resources || [];
+    if (resources.length === 0) return { done: 0, total: 0, pct: 0 };
+    const sk = normalizeSkillName(week.skill_name);
+    const skillMap = completions[sk] || {};
+    const done = resources.filter((r) => skillMap[resourceKey(r)]).length;
+    return {
+      done,
+      total: resources.length,
+      pct: Math.round((done / resources.length) * 100),
+    };
+  };
+
+  const computeSkillProgress = (skillName) => {
+    if (!learningPath) return 0;
+    const sk = normalizeSkillName(skillName);
+    const seen = new Set();
+    let done = 0;
+    let total = 0;
+    learningPath.weekly_paths.forEach((week) => {
+      if (normalizeSkillName(week.skill_name) !== sk) return;
+      const skillMap = completions[sk] || {};
+      (week.resources || []).forEach((r) => {
+        const rk = resourceKey(r);
+        if (!rk || seen.has(rk)) return;
+        seen.add(rk);
+        total += 1;
+        if (skillMap[rk]) done += 1;
+      });
+    });
+    if (total === 0) return 0;
+    return Math.round((done / total) * 100);
+  };
 
   const loadLearningPath = async () => {
     try {
@@ -48,12 +129,20 @@ const LearningPath = () => {
   const adaptLearningPath = async () => {
     setAdapting(true);
     try {
-      // For demo purposes, simulate progress data
-      // In a real app, this would come from user input or tracked progress
-      const progressData = learningPath.weekly_paths.map(week => ({
-        skill_name: week.skill_name.split(' (')[0], // Remove "(Revision)" suffix if present
-        progress_percentage: Math.random() * 100 // Simulated progress
-      }));
+      // Progress per skill is the fraction of its resources you have ticked
+      // off across all weeks. The backend uses these numbers to insert
+      // revision weeks (<40%) or accelerate weeks (>80%).
+      const seenSkills = new Set();
+      const progressData = [];
+      learningPath.weekly_paths.forEach((week) => {
+        const skill = normalizeSkillName(week.skill_name);
+        if (seenSkills.has(skill)) return;
+        seenSkills.add(skill);
+        progressData.push({
+          skill_name: skill,
+          progress_percentage: computeSkillProgress(skill),
+        });
+      });
 
       const response = await api.post('/api/learning-path/adapt', progressData);
       setLearningPath(response.data.adapted_path);
@@ -215,37 +304,105 @@ const LearningPath = () => {
               </div>
             )}
 
+            {/* Auto-derived progress for this week, based on ticked resources */}
+            {(() => {
+              const skillKey = normalizeSkillName(week.skill_name);
+              const { done, total, pct } = computeWeekProgress(week);
+              const barColor =
+                pct >= 80
+                  ? 'bg-green-500'
+                  : pct >= 40
+                  ? 'bg-blue-500'
+                  : pct > 0
+                  ? 'bg-amber-500'
+                  : 'bg-gray-300';
+              const hint =
+                total === 0
+                  ? 'No resources to track for this week.'
+                  : pct >= 80
+                  ? 'Adapt Path will accelerate this week.'
+                  : pct > 0 && pct < 40
+                  ? 'Adapt Path will add a revision week.'
+                  : pct === 0
+                  ? 'Tick resources below as you complete them.'
+                  : 'On track — keep going.';
+              return (
+                <div className="progress-block mb-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="progress-label">
+                      Progress on {skillKey}
+                    </span>
+                    <span className="progress-value">
+                      {done} / {total} completed · {pct}%
+                    </span>
+                  </div>
+                  <div className="progress-track">
+                    <div
+                      className={`h-full ${barColor} transition-all`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <p className="progress-hint">{hint}</p>
+                </div>
+              );
+            })()}
+
             <div className="space-y-3">
               <h4 className="font-medium text-gray-900">Learning Resources:</h4>
               {week.resources && week.resources.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {week.resources.map((resource, resIndex) => (
-                    <div
-                      key={resIndex}
-                      className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors"
-                    >
-                      <div className="flex items-start space-x-3">
+                  {week.resources.map((resource, resIndex) => {
+                    const done = isResourceDone(week.skill_name, resource);
+                    return (
+                      <div
+                        key={resIndex}
+                        className={`resource-card ${done ? 'is-done' : ''}`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => toggleResourceDone(week.skill_name, resource)}
+                          aria-pressed={done}
+                          aria-label={done ? 'Mark as not done' : 'Mark as done'}
+                          className={`resource-check ${done ? 'is-done' : ''}`}
+                        >
+                          {done ? (
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              viewBox="0 0 20 20"
+                              fill="currentColor"
+                              className="w-4 h-4"
+                            >
+                              <path
+                                fillRule="evenodd"
+                                d="M16.704 5.296a1 1 0 010 1.408l-7.5 7.5a1 1 0 01-1.408 0l-3.5-3.5a1 1 0 011.408-1.408L8.5 12.092l6.796-6.796a1 1 0 011.408 0z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          ) : null}
+                        </button>
                         <span className="text-2xl">{getResourceIcon(resource.type)}</span>
-                        <div className="flex-1">
-                          <h5 className="font-medium text-gray-900">{resource.title}</h5>
-                          <p className="text-sm text-gray-500 capitalize mt-1">{resource.type}</p>
+                        <div className="flex-1 min-w-0">
+                          <h5 className={`resource-title ${done ? 'is-done' : ''}`}>
+                            {resource.title}
+                          </h5>
+                          <p className="resource-type">{resource.type}</p>
                           {resource.url && (
                             <a
                               href={resource.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-sm text-primary-800 hover:text-primary-900 mt-2 inline-block"
+                              className="resource-link"
                             >
                               Open resource →
                             </a>
                           )}
                         </div>
-                        <span className="text-sm text-gray-500">
+                        <span className="resource-hours">
                           {resource.estimated_hours}h
                         </span>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="text-gray-500 text-sm">No resources assigned for this week.</p>

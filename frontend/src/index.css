@@ -4,25 +4,220 @@
 
 @layer base {
   body {
+    @apply antialiased transition-colors duration-300;
+  }
+
+  html.theme-dark body {
+    @apply bg-slate-950 text-slate-100;
+  }
+
+  html.theme-light body {
     @apply bg-gray-50 text-gray-900;
   }
 }
 
 @layer components {
-  .card {
-    @apply bg-white rounded-xl shadow-sm border border-gray-200 p-6;
+  /* App shell background */
+  html.theme-dark .app-shell {
+    @apply bg-slate-950;
+  }
+
+  html.theme-light .app-shell {
+    @apply bg-white;
+  }
+
+  /* Cards */
+  html.theme-dark .card {
+    @apply bg-slate-900/60 backdrop-blur-xl rounded-2xl shadow-lg border border-slate-800/80 p-6;
+  }
+
+  html.theme-light .card {
+    @apply bg-white rounded-2xl shadow-md border border-gray-200 p-6;
   }
   
-  .btn-primary {
-    @apply bg-primary-800 hover:bg-primary-900 text-white font-medium px-4 py-2 rounded-lg transition-colors duration-200;
+  /* Primary button */
+  html.theme-dark .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 bg-primary-500 hover:bg-primary-400 text-white font-medium px-4 py-2 rounded-full transition-all duration-200 shadow-md hover:shadow-lg hover:-translate-y-0.5;
+  }
+
+  html.theme-light .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-medium px-4 py-2 rounded-full transition-all duration-200 shadow-md hover:shadow-lg hover:-translate-y-0.5;
   }
   
-  .btn-secondary {
-    @apply bg-gray-100 hover:bg-gray-200 text-gray-900 font-medium px-4 py-2 rounded-lg transition-colors duration-200;
+  /* Secondary button */
+  html.theme-dark .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 bg-slate-900/60 hover:bg-slate-800 text-slate-100 font-medium px-4 py-2 rounded-full border border-slate-700 transition-all duration-200;
+  }
+
+  html.theme-light .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 bg-white hover:bg-gray-100 text-gray-900 font-medium px-4 py-2 rounded-full border border-gray-300 transition-all duration-200;
   }
   
-  .input-field {
-    @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all;
+  /* Input fields */
+  html.theme-dark .input-field {
+    @apply w-full px-4 py-2.5 bg-slate-900/60 border border-slate-700 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all placeholder-slate-500 text-slate-100;
+  }
+
+  html.theme-light .input-field {
+    @apply w-full px-4 py-2.5 bg-white border border-gray-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all placeholder-gray-400 text-gray-900;
+  }
+
+  /* Per-week progress block */
+  .progress-block {
+    @apply p-4 rounded-xl border;
+  }
+
+  html.theme-dark .progress-block {
+    @apply bg-slate-900/40 border-slate-700/70;
+  }
+
+  html.theme-light .progress-block {
+    @apply bg-gray-50 border-gray-200;
+  }
+
+  .progress-block .progress-label {
+    @apply text-sm font-medium;
+  }
+
+  html.theme-dark .progress-block .progress-label {
+    @apply text-slate-200;
+  }
+
+  html.theme-light .progress-block .progress-label {
+    @apply text-gray-800;
+  }
+
+  .progress-block .progress-value {
+    @apply text-sm font-semibold;
+  }
+
+  html.theme-dark .progress-block .progress-value {
+    @apply text-slate-100;
+  }
+
+  html.theme-light .progress-block .progress-value {
+    @apply text-gray-900;
+  }
+
+  .progress-block .progress-hint {
+    @apply text-xs mt-2;
+  }
+
+  html.theme-dark .progress-block .progress-hint {
+    @apply text-slate-400;
+  }
+
+  html.theme-light .progress-block .progress-hint {
+    @apply text-gray-500;
+  }
+
+  .progress-block .progress-track {
+    @apply w-full h-2 rounded-full mt-2 overflow-hidden;
+  }
+
+  html.theme-dark .progress-block .progress-track {
+    @apply bg-slate-700/70;
+  }
+
+  html.theme-light .progress-block .progress-track {
+    @apply bg-gray-200;
+  }
+
+  /* Resource card with completion check */
+  .resource-card {
+    @apply flex items-start gap-3 rounded-lg p-4 border transition-colors;
+  }
+
+  html.theme-dark .resource-card {
+    @apply bg-slate-900/40 border-slate-700/70 hover:bg-slate-800/60;
+  }
+
+  html.theme-light .resource-card {
+    @apply bg-white border-gray-200 hover:bg-gray-50;
+  }
+
+  html.theme-dark .resource-card.is-done {
+    @apply bg-emerald-900/20 border-emerald-700/60;
+  }
+
+  html.theme-light .resource-card.is-done {
+    @apply bg-emerald-50 border-emerald-200;
+  }
+
+  .resource-check {
+    @apply mt-0.5 inline-flex items-center justify-center w-5 h-5 rounded-md border transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500;
+  }
+
+  html.theme-dark .resource-check {
+    @apply border-slate-500 bg-slate-800/60 text-transparent hover:border-primary-400;
+  }
+
+  html.theme-light .resource-check {
+    @apply border-gray-300 bg-white text-transparent hover:border-primary-500;
+  }
+
+  .resource-check.is-done {
+    @apply text-white;
+  }
+
+  html.theme-dark .resource-check.is-done {
+    @apply bg-emerald-500 border-emerald-400;
+  }
+
+  html.theme-light .resource-check.is-done {
+    @apply bg-emerald-500 border-emerald-500;
+  }
+
+  .resource-title {
+    @apply font-medium break-words;
+  }
+
+  html.theme-dark .resource-title {
+    @apply text-slate-100;
+  }
+
+  html.theme-light .resource-title {
+    @apply text-gray-900;
+  }
+
+  .resource-title.is-done {
+    @apply line-through opacity-70;
+  }
+
+  .resource-type {
+    @apply text-sm capitalize mt-1;
+  }
+
+  html.theme-dark .resource-type {
+    @apply text-slate-400;
+  }
+
+  html.theme-light .resource-type {
+    @apply text-gray-500;
+  }
+
+  .resource-link {
+    @apply text-sm mt-2 inline-block;
+  }
+
+  html.theme-dark .resource-link {
+    @apply text-primary-300 hover:text-primary-200;
+  }
+
+  html.theme-light .resource-link {
+    @apply text-primary-700 hover:text-primary-800;
+  }
+
+  .resource-hours {
+    @apply text-sm shrink-0;
+  }
+
+  html.theme-dark .resource-hours {
+    @apply text-slate-400;
+  }
+
+  html.theme-light .resource-hours {
+    @apply text-gray-500;
   }
 }
 
